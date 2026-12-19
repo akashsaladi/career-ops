@@ -35,6 +35,10 @@ Everything goes into `C:\Users\<you>\career-ops`.
 
 ## First steps after setup
 
+The first time Job Desk opens, it shows **Getting started**: six steps from connecting the AI to sending your first application, using a real job link of yours. Each step ticks itself off when it's done. Open it again any time from **Getting started** in the sidebar, or press **F1** (**Help → Getting started**).
+
+In short:
+
 1. **Sign in to Claude Code once.** In PowerShell type `claude` and follow the sign-in.
 2. **Add your CV.** Open Job Desk. On a new setup its first screen says *"Drop your CV"*: paste your resume text, or drop the PDF and it reads it in. (For a PDF, first pick **Claude Code** under **Config → AI CLI**; pasted text needs nothing.) To also set your target roles, location and salary, start Claude in the folder:
    ```powershell

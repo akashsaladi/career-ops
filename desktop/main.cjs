@@ -19,6 +19,8 @@ let server = null;
 let mainWindow = null;
 let splash = null;
 let quitting = false;
+let appOrigin = null;
+const GUIDE_URL = "https://github.com/akashsaladi/career-ops/blob/main/desktop/README.md";
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -266,7 +268,7 @@ function isLocal(url, origin) {
   return url === origin || url.startsWith(`${origin}/`);
 }
 
-function openMain(origin) {
+function openMain(origin, startPath) {
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
@@ -299,7 +301,11 @@ function openMain(origin) {
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
-  mainWindow.loadURL(origin);
+  mainWindow.loadURL(origin + (startPath || ""));
+}
+
+function showGuide() {
+  if (mainWindow && appOrigin) mainWindow.loadURL(`${appOrigin}/getting-started`);
 }
 
 async function fail(message, log) {
@@ -325,6 +331,9 @@ async function main() {
       {
         label: "Help",
         submenu: [
+          { label: "Getting started", accelerator: "F1", click: showGuide },
+          { label: "Troubleshooting (online guide)", click: () => shell.openExternal(`${GUIDE_URL}#if-something-goes-wrong`) },
+          { type: "separator" },
           { label: "Change career-ops folder…", click: async () => { if (await askForCheckout()) { app.relaunch(); app.quit(); } } },
           { label: "Open server log", click: () => shell.openPath(logFile()) },
           { role: "toggleDevTools" },
@@ -354,7 +363,11 @@ async function main() {
     });
     const origin = `http://127.0.0.1:${port}`;
     await waitForServer(origin, server, 120000);
-    openMain(origin);
+    appOrigin = origin;
+    // The first launch opens the beginner guide; after that, the usual home.
+    const cfg = readConfig();
+    openMain(origin, cfg.welcomed ? "" : "/getting-started");
+    if (!cfg.welcomed) writeConfig({ ...cfg, welcomed: true });
   } catch (err) {
     return fail(err.message || String(err), log);
   }
