@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Holds this machine's checkout path.
+checkout.json
