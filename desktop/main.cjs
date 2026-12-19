@@ -1,4 +1,4 @@
-// career-ops desktop: opens the web dashboard in its own window.
+// Job Desk (based on career-ops): opens the career-ops web dashboard in its own window.
 //
 // It does not bundle the site. It finds the career-ops checkout, builds web/ when
 // the build is missing or older than the source, starts `web/server.mjs start` on
@@ -10,6 +10,7 @@ const { spawn, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
+const os = require("node:os");
 const path = require("node:path");
 const { createRequire } = require("node:module");
 
@@ -55,7 +56,8 @@ function isCheckout(dir) {
 }
 
 // Env var, then the saved choice, then the checkout this app was built from,
-// then the folder above desktop/ when run with `npm start`.
+// then the folder above desktop/ when run with `npm start`, then ~/career-ops
+// (where setup.ps1 clones it).
 function findCheckout() {
   const candidates = [process.env.CAREER_OPS_CHECKOUT, readConfig().checkout];
   try {
@@ -63,7 +65,7 @@ function findCheckout() {
   } catch {
     // Not a packaged build.
   }
-  candidates.push(path.resolve(__dirname, ".."));
+  candidates.push(path.resolve(__dirname, ".."), path.join(os.homedir(), "career-ops"));
   return candidates.find(isCheckout) || null;
 }
 
@@ -271,7 +273,7 @@ function openMain(origin) {
     minWidth: 900,
     minHeight: 600,
     show: false,
-    title: "career-ops",
+    title: "Job Desk",
     icon: ICON,
     backgroundColor: "#0b0b0c",
     autoHideMenuBar: true,
@@ -288,6 +290,8 @@ function openMain(origin) {
     event.preventDefault();
     if (/^(https?|mailto):/i.test(url)) shell.openExternal(url);
   });
+  // The site titles itself as career-ops; the window keeps this app's name.
+  mainWindow.on("page-title-updated", (event) => event.preventDefault());
   mainWindow.once("ready-to-show", () => {
     if (splash && !splash.isDestroyed()) splash.destroy();
     mainWindow.show();
@@ -304,7 +308,7 @@ async function fail(message, log) {
   if (splash && !splash.isDestroyed()) splash.hide();
   const { response } = await dialog.showMessageBox({
     type: "error",
-    title: "career-ops",
+    title: "Job Desk",
     message,
     detail: logPath ? `Details are in ${logPath}` : undefined,
     buttons: logPath ? ["Close", "Open log"] : ["Close"],
@@ -338,7 +342,7 @@ async function main() {
   if (node.error) return fail(node.error);
 
   const log = fs.createWriteStream(logFile(), { flags: "w" });
-  log.write(`career-ops desktop ${app.getVersion()} — checkout ${checkout}\n`);
+  log.write(`Job Desk ${app.getVersion()} — checkout ${checkout}\n`);
   try {
     status("Checking the app…");
     await prepare(checkout, node.nodePath, log);
@@ -346,7 +350,7 @@ async function main() {
     const port = await freePort(3210);
     server = startServer(checkout, node.nodePath, port, log);
     server.on("exit", (code) => {
-      if (!quitting) fail(`The career-ops website stopped unexpectedly (code ${code}).`, log);
+      if (!quitting) fail(`The site stopped unexpectedly (code ${code}).`, log);
     });
     const origin = `http://127.0.0.1:${port}`;
     await waitForServer(origin, server, 120000);

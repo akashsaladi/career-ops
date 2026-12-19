@@ -1,5 +1,7 @@
-// Run before packaging: renders build/icon.png from the web app's icon.svg and
-// writes checkout.json, so the installed app knows which checkout to open.
+// Run before packaging: renders build/icon.png from icon.svg and, for a local
+// build, writes checkout.json so the installed app knows which checkout to open.
+// `--release` leaves checkout.json out: a published installer must not carry
+// this machine's path, and the app finds ~/career-ops or asks instead.
 // Uses the Playwright that the career-ops checkout already installs.
 import fs from "node:fs";
 import path from "node:path";
@@ -9,10 +11,16 @@ import { createRequire } from "node:module";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const checkout = path.resolve(here, "..");
 
-fs.writeFileSync(path.join(here, "checkout.json"), JSON.stringify({ checkout }, null, 2) + "\n");
-console.log(`checkout.json → ${checkout}`);
+const checkoutFile = path.join(here, "checkout.json");
+if (process.argv.includes("--release")) {
+  fs.rmSync(checkoutFile, { force: true });
+  console.log("release build: no checkout.json");
+} else {
+  fs.writeFileSync(checkoutFile, JSON.stringify({ checkout }, null, 2) + "\n");
+  console.log(`checkout.json → ${checkout}`);
+}
 
-const svg = fs.readFileSync(path.join(checkout, "web", "src", "app", "icon.svg"), "utf8");
+const svg = fs.readFileSync(path.join(here, "icon.svg"), "utf8");
 const { chromium } = createRequire(path.join(checkout, "package.json"))("playwright");
 const browser = await chromium.launch();
 try {
